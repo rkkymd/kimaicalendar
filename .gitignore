@@ -1,0 +1,15 @@
+# Build output
+build/
+build-*/
+CMakeLists.txt.user*
+.qtcreator/
+*.autosave
+.cache/
+compile_commands.json
+
+# Python
+__pycache__/
+
+# Screenshots / local secrets
+/*.png
+.env
