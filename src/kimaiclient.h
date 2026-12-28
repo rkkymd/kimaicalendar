@@ -1,10 +1,10 @@
 #pragma once
-#include "timesheetmodel.h"
 #include <QDateTime>
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QPointer>
 #include <QtQml/qqmlregistration.h>
+#include "timesheetmodel.h"
 
 // Kimai REST API client. Writes (PATCH of begin/end only) are refused unless allowWrites is set.
 // Auth: legacy X-AUTH-USER/X-AUTH-TOKEN or Bearer.
@@ -14,7 +14,7 @@ class KimaiClient : public QObject
     QML_ELEMENT
     Q_PROPERTY(QString baseUrl MEMBER m_baseUrl NOTIFY configChanged)
     Q_PROPERTY(QString user MEMBER m_user NOTIFY configChanged)
-    Q_PROPERTY(QString secret MEMBER m_secret NOTIFY configChanged)   // never persisted
+    Q_PROPERTY(QString secret MEMBER m_secret NOTIFY configChanged) // never persisted
     Q_PROPERTY(bool useBearer MEMBER m_useBearer NOTIFY configChanged)
     // Session-only safety switch; never persisted. Default off (env KIMAI_ALLOW_WRITE=1 for dev).
     Q_PROPERTY(bool allowWrites MEMBER m_allowWrites NOTIFY allowWritesChanged)
@@ -23,8 +23,8 @@ class KimaiClient : public QObject
     Q_PROPERTY(bool canUpdate READ canUpdate NOTIFY allowWritesChanged)
     Q_PROPERTY(bool canCreate READ canCreate NOTIFY allowWritesChanged)
     Q_PROPERTY(bool canDelete READ canDelete NOTIFY allowWritesChanged)
-    Q_PROPERTY(int refreshSeconds MEMBER m_refreshSeconds NOTIFY configChanged)   // 0 = off
-    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)   // loading or saving
+    Q_PROPERTY(int refreshSeconds MEMBER m_refreshSeconds NOTIFY configChanged) // 0 = off
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)                          // loading or saving
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(TimesheetModel *timesheets READ timesheets CONSTANT)
@@ -65,7 +65,10 @@ signals:
 private:
     QNetworkRequest makeRequest(const QString &pathAndQuery) const;
     void setStatus(const QString &s);
-    bool opAllowed(WriteOperation op) const { return m_allowWrites && (m_enabledOps & op & kImplementedOps); }
+    bool opAllowed(WriteOperation op) const
+    {
+        return m_allowWrites && (m_enabledOps & op & kImplementedOps);
+    }
     // Single choke point for every write: refuses unless the master switch AND the operation are on.
     bool guardWrite(WriteOperation op, int id);
     void fetchPage(int seq, const QDateTime &from, const QDateTime &to, int page);

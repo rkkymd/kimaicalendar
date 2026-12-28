@@ -6,15 +6,16 @@
 #include <QJsonObject>
 #include <QtQml/qqmlregistration.h>
 
-struct TimesheetEntry {
+struct TimesheetEntry
+{
     int id = 0;
     QDateTime begin;
-    QDateTime end;           // invalid => timer still running
-    QString title;           // activity
-    QString subtitle;        // project / customer
+    QDateTime end;    // invalid => timer still running
+    QString title;    // activity
+    QString subtitle; // project / customer
     QString description;
     QColor color;
-    int col = 0, cols = 1;   // overlap layout (computed by the model)
+    int col = 0, cols = 1; // overlap layout (computed by the model)
 
     bool running() const { return !end.isValid(); }
     QDateTime effectiveEnd() const { return running() ? QDateTime::currentDateTime() : end; }
@@ -29,13 +30,29 @@ class TimesheetModel : public QAbstractListModel
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
     Q_PROPERTY(QStringList projects READ projects NOTIFY projectsChanged)
     // Empty = show all. Matches TimesheetEntry::subtitle ("Project / Customer").
-    Q_PROPERTY(QString projectFilter READ projectFilter WRITE setProjectFilter NOTIFY projectFilterChanged)
+    Q_PROPERTY(
+        QString projectFilter READ projectFilter WRITE setProjectFilter NOTIFY projectFilterChanged)
 public:
-    enum Roles { IdRole = Qt::UserRole + 1, BeginRole, EndRole, TitleRole, SubtitleRole,
-                 DescriptionRole, ColorRole, RunningRole, ColRole, ColsRole };
-    explicit TimesheetModel(QObject *parent = nullptr) : QAbstractListModel(parent) {}
+    enum Roles {
+        IdRole = Qt::UserRole + 1,
+        BeginRole,
+        EndRole,
+        TitleRole,
+        SubtitleRole,
+        DescriptionRole,
+        ColorRole,
+        RunningRole,
+        ColRole,
+        ColsRole
+    };
+    explicit TimesheetModel(QObject *parent = nullptr)
+        : QAbstractListModel(parent)
+    {}
 
-    int rowCount(const QModelIndex &p = {}) const override { return p.isValid() ? 0 : m_entries.size(); }
+    int rowCount(const QModelIndex &p = {}) const override
+    {
+        return p.isValid() ? 0 : m_entries.size();
+    }
     QVariant data(const QModelIndex &idx, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
@@ -63,8 +80,8 @@ signals:
 private:
     void rebuild();
 
-    QList<TimesheetEntry> m_all;       // everything loaded
-    QList<TimesheetEntry> m_entries;   // filtered + laid out (what views see)
+    QList<TimesheetEntry> m_all;     // everything loaded
+    QList<TimesheetEntry> m_entries; // filtered + laid out (what views see)
     QStringList m_projects;
     QString m_filter;
     int m_revision = 0;

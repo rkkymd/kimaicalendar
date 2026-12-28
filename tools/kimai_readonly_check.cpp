@@ -1,6 +1,7 @@
 // Read-only Kimai connectivity check. Issues at most 3 GET requests, once each.
 // No write methods exist in this program. No redirects are followed.
 // Env: KIMAI_URL, KIMAI_USER (legacy auth), KIMAI_SECRET (else prompted), KIMAI_BEARER=1 (Bearer auth)
+#include <functional>
 #include <QCoreApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -8,7 +9,6 @@
 #include <QNetworkReply>
 #include <QTextStream>
 #include <QTimer>
-#include <functional>
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #else
@@ -24,14 +24,22 @@ static QString readSecret()
     const HANDLE h = GetStdHandle(STD_INPUT_HANDLE);
     DWORD oldMode = 0;
     const bool tty = GetConsoleMode(h, &oldMode);
-    if (tty) SetConsoleMode(h, oldMode & ~ENABLE_ECHO_INPUT);
+    if (tty)
+        SetConsoleMode(h, oldMode & ~ENABLE_ECHO_INPUT);
     const QString s = in.readLine();
-    if (tty) SetConsoleMode(h, oldMode);
+    if (tty)
+        SetConsoleMode(h, oldMode);
 #else
-    termios oldt{}; const bool tty = tcgetattr(STDIN_FILENO, &oldt) == 0;
-    if (tty) { termios t = oldt; t.c_lflag &= ~ECHO; tcsetattr(STDIN_FILENO, TCSANOW, &t); }
+    termios oldt{};
+    const bool tty = tcgetattr(STDIN_FILENO, &oldt) == 0;
+    if (tty) {
+        termios t = oldt;
+        t.c_lflag &= ~ECHO;
+        tcsetattr(STDIN_FILENO, TCSANOW, &t);
+    }
     const QString s = in.readLine();
-    if (tty) tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+    if (tty)
+        tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
 #endif
     err << "\n";
     return s;
@@ -46,14 +54,17 @@ int main(int argc, char *argv[])
     const bool bearer = qEnvironmentVariable("KIMAI_BEARER") == "1";
     const QString user = qEnvironmentVariable("KIMAI_USER");
     if (base.isEmpty() || (!bearer && user.isEmpty())) {
-        err << "Set KIMAI_URL and KIMAI_USER (or KIMAI_BEARER=1). Secret via KIMAI_SECRET or prompt.\n";
+        err << "Set KIMAI_URL and KIMAI_USER (or KIMAI_BEARER=1). Secret via KIMAI_SECRET or "
+               "prompt.\n";
         return 2;
     }
-    while (base.endsWith('/')) base.chop(1);
+    while (base.endsWith('/'))
+        base.chop(1);
     if (base.startsWith("http://") && !QUrl(base).host().startsWith("127."))
         err << "WARNING: plain http - credentials are sent unencrypted.\n";
     QString secret = qEnvironmentVariable("KIMAI_SECRET");
-    if (secret.isEmpty()) secret = readSecret();
+    if (secret.isEmpty())
+        secret = readSecret();
 
     QNetworkAccessManager nam;
     nam.setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
@@ -63,13 +74,20 @@ int main(int argc, char *argv[])
     int idx = 0, rc = 0;
 
     std::function<void()> next = [&] {
-        if (idx >= paths.size()) { app.quit(); return; }
+        if (idx >= paths.size()) {
+            app.quit();
+            return;
+        }
         const QString path = paths[idx];
         QNetworkRequest req(QUrl(base + path));
         req.setRawHeader("Accept", "application/json");
         req.setTransferTimeout(10000);
-        if (bearer) req.setRawHeader("Authorization", "Bearer " + secret.toUtf8());
-        else { req.setRawHeader("X-AUTH-USER", user.toUtf8()); req.setRawHeader("X-AUTH-TOKEN", secret.toUtf8()); }
+        if (bearer)
+            req.setRawHeader("Authorization", "Bearer " + secret.toUtf8());
+        else {
+            req.setRawHeader("X-AUTH-USER", user.toUtf8());
+            req.setRawHeader("X-AUTH-TOKEN", secret.toUtf8());
+        }
         QNetworkReply *r = nam.get(req);
         QObject::connect(r, &QNetworkReply::finished, &app, [&, r, path] {
             r->deleteLater();
@@ -77,16 +95,21 @@ int main(int argc, char *argv[])
             const QString p = path.section('?', 0, 0);
             if (r->error() != QNetworkReply::NoError || code != 200) {
                 out << "FAIL " << p << " : HTTP " << code << " (" << r->errorString() << ")\n";
-                rc = 1; app.quit(); return;
+                rc = 1;
+                app.quit();
+                return;
             }
             const QByteArray body = r->readAll();
             if (idx == 0)
-                out << "OK   " << p << " : Kimai " << QJsonDocument::fromJson(body).object()["version"].toString() << "\n";
+                out << "OK   " << p << " : Kimai "
+                    << QJsonDocument::fromJson(body).object()["version"].toString() << "\n";
             else if (idx == 1)
                 out << "OK   " << p << " : authenticated\n";
             else
-                out << "OK   " << p << " : total entries visible = " << QString::fromUtf8(r->rawHeader("X-Total-Count")) << "\n";
-            ++idx; next();
+                out << "OK   " << p << " : total entries visible = "
+                    << QString::fromUtf8(r->rawHeader("X-Total-Count")) << "\n";
+            ++idx;
+            next();
         });
     };
     QTimer::singleShot(0, &app, next);
