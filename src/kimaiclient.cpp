@@ -115,7 +115,7 @@ void KimaiClient::fetchPage(int seq, const QDateTime &from, const QDateTime &to,
     QNetworkReply *reply = m_nam.get(
         makeRequest("/api/timesheets?" + q.toString(QUrl::FullyEncoded)));
     m_activeReply = reply;
-    connect(reply, &QNetworkReply::finished, this, [=, this] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, seq, from, to, page] {
         reply->deleteLater();
         if (seq != m_seq)
             return; // stale
@@ -187,7 +187,7 @@ void KimaiClient::updateTimesheet(int id, const QDateTime &begin, const QDateTim
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     QNetworkReply *reply = m_nam.sendCustomRequest(
         req, "PATCH", QJsonDocument(body).toJson(QJsonDocument::Compact));
-    connect(reply, &QNetworkReply::finished, this, [=, this] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, id, oldBegin, oldEnd] {
         reply->deleteLater();
         m_updating.remove(id);
         emit busyChanged();
