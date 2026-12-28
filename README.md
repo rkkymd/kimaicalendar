@@ -1,10 +1,10 @@
 # Kimai Calendar
 
-Thunderbird-style calendar (day / week / month) for Kimai timesheets. Qt 6.12 / Qt Quick.
+Thunderbird-style calendar (day / week / month) for Kimai timesheets. Qt 6.9.1 / Qt Quick.
 Drag an entry to move it, drag its top/bottom edge to change its duration; the change is PATCHed to Kimai.
 
 ## Build / test
-    cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.1/gcc_64
+    cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=$HOME/Qt/6.9.1/gcc_64
     cmake --build build
     QT_QPA_PLATFORM=offscreen ctest --test-dir build
 
@@ -33,6 +33,6 @@ Drag an entry to move it, drag its top/bottom edge to change its duration; the c
   Turn off with `-DKIMAI_DEV_HOOKS=OFF` for release builds.
 
 ## Windows (Qt Creator)
-1. Install Git for Windows, Qt 6.8 or later (e.g. MinGW or MSVC kit) and Qt Creator.
+1. Install Git for Windows, Qt 6.9.1 (MinGW 64-bit kit) and Qt Creator.
 2. Qt Creator: File > New Project > Import Project > Git Repository Clone, then open `CMakeLists.txt` and pick a kit.
 3. Settings (server URL etc.) are per machine and are not part of the repository.
